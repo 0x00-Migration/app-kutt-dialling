@@ -80,7 +80,7 @@
         <button 
           type="button"
           onclick="
-            const tr = closest('tr');
+            const tr = this.closest('tr');
             if (!tr) return;
             tr.classList.remove('show');
             tr.removeChild(tr.querySelector('.content'));

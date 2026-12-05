@@ -264,6 +264,11 @@ async function openUtmQrModal() {
 }
 
 function patchLinksAndAria() {
+    for (const f of document.querySelectorAll("form")) {
+        if (!f.hasAttribute("novalidate")) {
+            f.setAttribute("novalidate", "");
+        }
+    }
     for (const a of document.querySelectorAll('a[href^="http://acde.local/"], a[href^="/"]')) {
         if (a.getAttribute("target") === "_blank") {
             a.removeAttribute("target");
@@ -278,6 +283,9 @@ function patchLinksAndAria() {
     }
     for (const btn of document.querySelectorAll("button.action.delete")) {
         btn.setAttribute("aria-label", "删除短链接");
+    }
+    for (const btn of document.querySelectorAll("button.action.qrcode")) {
+        btn.setAttribute("aria-label", "查看二维码");
     }
     for (const a of document.querySelectorAll("a.action.stats")) {
         a.setAttribute("aria-label", "查看短链统计");
@@ -432,7 +440,12 @@ function init() {
         mountDock();
         patchLinksAndAria();
     });
-    window.addEventListener("keydown", (e) => { if (e.key === "Escape") closeModal(); });
+    window.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+            closeModal();
+            if (typeof window.closeDialog === "function") window.closeDialog();
+        }
+    });
 }
 
 if (document.readyState === "loading") {
