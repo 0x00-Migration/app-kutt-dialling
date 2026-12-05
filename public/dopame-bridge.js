@@ -44,16 +44,21 @@ function ensureModal() {
     return bd;
 }
 
+let modalSessionId = 0;
+
 function openModal(title, renderFn) {
+    const sid = ++modalSessionId;
     const bd = ensureModal();
     bd.querySelector("#dk-modal-title").textContent = title;
     const body = bd.querySelector("#dk-modal-body");
     body.innerHTML = "";
-    renderFn(body);
+    renderFn(body, sid);
     bd.classList.add("open");
+    return sid;
 }
 
 function closeModal() {
+    modalSessionId++;
     document.getElementById("dk-modal-backdrop")?.classList.remove("open");
 }
 
@@ -81,39 +86,42 @@ function refreshMainLinksTable() {
 }
 
 async function openInsightsModal() {
-    openModal("访问统计", (body) => { body.innerHTML = "<p>加载中...</p>"; });
+    const sid = openModal("访问统计", (body) => { body.innerHTML = "<p>加载中...</p>"; });
     try {
         const data = await apiJson("GET", "/api/dopame/insights");
-        openModal("访问统计", (body) => {
-            const topRows = (data.topLinks || []).map((l) => `
-              <tr>
-                <td><a href="${esc(l.shortUrl)}">${esc(l.address)}</a>${l.hasPassword ? ' <span style="font-size:11px;color:#64748b">[密码]</span>' : ""}</td>
-                <td>${esc(l.target)}</td>
-                <td><strong>${l.visit_count}</strong></td>
-                <td><a class="button secondary dk-action-btn" style="padding:3px 10px;font-size:11px;" href="/stats?id=${esc(l.id)}">Stats</a></td>
-              </tr>
-            `).join("");
-            const brText = (data.browsers || []).map((b) => `${esc(b.name)}: ${b.value}`).join(" · ") || "暂无数据";
-            const osText = (data.os || []).map((o) => `${esc(o.name)}: ${o.value}`).join(" · ") || "暂无数据";
-            body.innerHTML = `
-              <div class="dk-stats-grid">
-                <div class="dk-stat-card"><div class="dk-stat-val">${data.totalLinks}</div><div class="dk-stat-lbl">短链总数</div></div>
-                <div class="dk-stat-card"><div class="dk-stat-val">${data.totalClicks}</div><div class="dk-stat-lbl">总访问量</div></div>
-                <div class="dk-stat-card"><div class="dk-stat-val">${data.protectedCount}</div><div class="dk-stat-lbl">加密短链</div></div>
-                <div class="dk-stat-card"><div class="dk-stat-val">${data.expiringCount}</div><div class="dk-stat-lbl">限时短链</div></div>
-              </div>
-              <p><strong>浏览器：</strong>${brText}<br><strong>系统：</strong>${osText}</p>
-              <h4 style="margin:12px 0 6px;">访问排行（Top 10）</h4>
-              ${topRows ? `
-                <table class="dk-table">
-                  <thead><tr><th>短链</th><th>目标地址</th><th>访问次数</th><th>统计页</th></tr></thead>
-                  <tbody>${topRows}</tbody>
-                </table>
-              ` : "<p>暂无短链接。</p>"}
-            `;
-        });
+        if (sid !== modalSessionId) return;
+        const body = document.getElementById("dk-modal-body");
+        if (!body) return;
+        const topRows = (data.topLinks || []).map((l) => `
+          <tr>
+            <td style="white-space:nowrap;"><a href="${esc(l.shortUrl)}">${esc(l.address)}</a>${l.hasPassword ? ' <span style="font-size:11px;color:#64748b">[密码]</span>' : ""}</td>
+            <td>${esc(l.target)}</td>
+            <td style="white-space:nowrap;"><strong>${l.visit_count}</strong></td>
+            <td style="white-space:nowrap;"><a class="button secondary dk-action-btn" style="padding:3px 10px;font-size:11px;" href="/stats?id=${esc(l.id)}">Stats</a></td>
+          </tr>
+        `).join("");
+        const brText = (data.browsers || []).map((b) => `${esc(b.name)}: ${b.value}`).join(" · ") || "暂无数据";
+        const osText = (data.os || []).map((o) => `${esc(o.name)}: ${o.value}`).join(" · ") || "暂无数据";
+        body.innerHTML = `
+          <div class="dk-stats-grid">
+            <div class="dk-stat-card"><div class="dk-stat-val">${data.totalLinks}</div><div class="dk-stat-lbl">短链总数</div></div>
+            <div class="dk-stat-card"><div class="dk-stat-val">${data.totalClicks}</div><div class="dk-stat-lbl">总访问量</div></div>
+            <div class="dk-stat-card"><div class="dk-stat-val">${data.protectedCount}</div><div class="dk-stat-lbl">加密短链</div></div>
+            <div class="dk-stat-card"><div class="dk-stat-val">${data.expiringCount}</div><div class="dk-stat-lbl">限时短链</div></div>
+          </div>
+          <p><strong>浏览器：</strong>${brText}<br><strong>系统：</strong>${osText}</p>
+          <h4 style="margin:12px 0 6px;">访问排行（Top 10）</h4>
+          ${topRows ? `
+            <table class="dk-table">
+              <thead><tr><th>短链</th><th>目标地址</th><th>访问次数</th><th>统计页</th></tr></thead>
+              <tbody>${topRows}</tbody>
+            </table>
+          ` : "<p>暂无短链接。</p>"}
+        `;
     } catch (err) {
-        openModal("访问统计", (body) => { body.innerHTML = `<p style="color:#dc2626">${esc(err.message)}</p>`; });
+        if (sid !== modalSessionId) return;
+        const body = document.getElementById("dk-modal-body");
+        if (body) body.innerHTML = `<p style="color:#dc2626">${esc(err.message)}</p>`;
     }
 }
 
@@ -161,38 +169,41 @@ function openBulkExportModal() {
 }
 
 async function openHealthCheckModal() {
-    openModal("链接可用性检测", (body) => { body.innerHTML = "<p>检测中...</p>"; });
+    const sid = openModal("链接可用性检测", (body) => { body.innerHTML = "<p>检测中...</p>"; });
     try {
         const res = await apiJson("POST", "/api/dopame/health-check", {});
-        openModal("链接可用性检测", (body) => {
-            if (!res.results?.length) {
-                body.innerHTML = "<p>暂无可检测的短链接。</p>";
-                return;
-            }
-            const rows = res.results.map((r) => `
-              <tr>
-                <td><a href="http://acde.local/${esc(r.address)}">${esc(r.address)}</a></td>
-                <td>${esc(r.target)}</td>
-                <td>${r.ok ? `<span class="dk-pill-ok">HTTP ${r.status}</span>` : `<span class="dk-pill-err">${r.status ? "HTTP " + r.status : "不可达"}</span>`}</td>
-                <td>${r.latencyMs} ms</td>
-                <td>${esc(r.error || r.finalUrl)}</td>
-              </tr>
-            `).join("");
-            body.innerHTML = `
-              <p>共检测 <strong>${res.checkedCount}</strong> 条短链：</p>
-              <table class="dk-table">
-                <thead><tr><th>短链</th><th>目标地址</th><th>状态</th><th>耗时</th><th>落地地址 / 错误</th></tr></thead>
-                <tbody>${rows}</tbody>
-              </table>
-            `;
-        });
+        if (sid !== modalSessionId) return;
+        const body = document.getElementById("dk-modal-body");
+        if (!body) return;
+        if (!res.results?.length) {
+            body.innerHTML = "<p>暂无可检测的短链接。</p>";
+            return;
+        }
+        const rows = res.results.map((r) => `
+          <tr>
+            <td style="white-space:nowrap;"><a href="http://acde.local/${esc(r.address)}">${esc(r.address)}</a></td>
+            <td>${esc(r.target)}</td>
+            <td style="white-space:nowrap;">${r.ok ? `<span class="dk-pill-ok">HTTP ${r.status}</span>` : `<span class="dk-pill-err">${r.status ? "HTTP " + r.status : "不可达"}</span>`}</td>
+            <td style="white-space:nowrap;">${r.latencyMs} ms</td>
+            <td>${esc(r.error || r.finalUrl)}</td>
+          </tr>
+        `).join("");
+        body.innerHTML = `
+          <p>共检测 <strong>${res.checkedCount}</strong> 条短链：</p>
+          <table class="dk-table">
+            <thead><tr><th>短链</th><th>目标地址</th><th>状态</th><th>耗时</th><th>落地地址 / 错误</th></tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        `;
     } catch (err) {
-        openModal("链接可用性检测", (body) => { body.innerHTML = `<p style="color:#dc2626">${esc(err.message)}</p>`; });
+        if (sid !== modalSessionId) return;
+        const body = document.getElementById("dk-modal-body");
+        if (body) body.innerHTML = `<p style="color:#dc2626">${esc(err.message)}</p>`;
     }
 }
 
 async function openUtmQrModal() {
-    openModal("UTM 参数与二维码", (body) => {
+    openModal("UTM 参数与二维码", (body, sid) => {
         body.innerHTML = `
           <h4 style="margin:0 0 8px;">UTM 参数拼接</h4>
           <input type="text" id="dk-utm-base" class="dk-input" placeholder="目标网址（如 https://example.com/docs）" aria-label="UTM 目标网址" />
@@ -235,6 +246,7 @@ async function openUtmQrModal() {
         });
 
         apiJson("GET", "/api/dopame/export?format=json").then((res) => {
+            if (sid !== modalSessionId) return;
             const slot = body.querySelector("#dk-qr-slot");
             if (!slot) return;
             const links = (res.links || []).slice(0, 12);

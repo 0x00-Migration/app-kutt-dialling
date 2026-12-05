@@ -104,25 +104,28 @@ header ul.logo-links li.dk-nav-item a.nav {
     margin-top: 2px;
 }
 
-.dk-input,
-.dk-textarea {
-    width: 100%;
-    box-sizing: border-box;
-    padding: 9px 14px;
-    border: 1px solid #dde3ea;
-    border-radius: 8px;
-    font-size: 14px;
-    margin-bottom: 10px;
+#dk-modal-backdrop input.dk-input,
+#dk-modal-backdrop textarea.dk-textarea {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    height: auto !important;
+    box-sizing: border-box !important;
+    padding: 9px 14px !important;
+    border: 1px solid #dde3ea !important;
+    border-radius: 8px !important;
+    font-size: 14px !important;
+    margin: 0 0 10px 0 !important;
     font-family: inherit;
     color: rgb(41, 71, 86);
     background: #ffffff;
-    box-shadow: 0 2px 6px rgba(50, 50, 50, 0.04);
+    box-shadow: 0 2px 6px rgba(50, 50, 50, 0.04) !important;
 }
 
-.dk-textarea {
+#dk-modal-backdrop textarea.dk-textarea {
     min-height: 110px;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 13px;
+    font-size: 13px !important;
 }
 
 .dk-action-btn {
@@ -135,26 +138,57 @@ header ul.logo-links li.dk-nav-item a.nav {
     gap: 6px;
 }
 
-.dk-table {
-    width: 100%;
-    border-collapse: collapse;
+#dk-modal-backdrop table.dk-table {
+    display: table !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    table-layout: auto !important;
+    border-collapse: collapse !important;
     font-size: 13px;
     margin-top: 10px;
-    box-shadow: none;
+    box-shadow: none !important;
+    background: #ffffff;
+    border-radius: 6px;
+    overflow: hidden;
 }
 
-.dk-table th,
-.dk-table td {
+#dk-modal-backdrop table.dk-table thead {
+    display: table-header-group !important;
+    width: auto !important;
+}
+
+#dk-modal-backdrop table.dk-table tbody {
+    display: table-row-group !important;
+    width: auto !important;
+}
+
+#dk-modal-backdrop table.dk-table tr {
+    display: table-row !important;
+    width: auto !important;
+    flex: none !important;
+    padding: 0 !important;
+}
+
+#dk-modal-backdrop table.dk-table th,
+#dk-modal-backdrop table.dk-table td {
+    display: table-cell !important;
+    flex: none !important;
+    width: auto !important;
+    max-width: none !important;
+    min-width: 0 !important;
     text-align: left;
-    padding: 8px 10px;
+    vertical-align: middle;
+    padding: 9px 12px !important;
     border-bottom: 1px solid #eceff3;
-    word-break: break-all;
+    word-break: break-word;
+    white-space: normal;
 }
 
-.dk-table th {
+#dk-modal-backdrop table.dk-table th {
     background: #f8f9fb;
     color: #607d8b;
     font-weight: 700;
+    white-space: nowrap;
 }
 
 .dk-qr-grid {
