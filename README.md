@@ -1,6 +1,6 @@
 # Kutt for Dopame OS
 
-把短链接服务 [Kutt](https://github.com/thedevs-network/kutt) `v3.2.6` 跑在 Dopame OS（Bun + `bun:sqlite`）里。前后端沿用上游的 Handlebars + HTMX + Express/Knex 代码，主要工作是去掉原生依赖、补上启动自动迁移，并在页面顶部挂了一个简单的扩展条。
+把短链接服务 [Kutt](https://github.com/thedevs-network/kutt) `v3.2.6` 跑在 Dopame OS（Bun + `bun:sqlite`）里。前后端沿用上游的 Handlebars + HTMX + Express/Knex 代码，主要工作是去掉原生依赖、补上启动自动迁移，并在原版顶部导航栏集成了 4 个扩展功能入口。
 
 ## 原项目
 
@@ -50,14 +50,14 @@ acdev dev
 
 ## 新功能
 
-页头下方工具条（`#dopame-kutt-dock`）提供 4 个面板：
+以下 4 个入口直接集成在 Kutt 原版顶部导航栏（`header ul.logo-links`，位于 `GitHub` 旁）：
 
 | 入口 | 说明 | 怎么验 |
 | --- | --- | --- |
-| 统计 | 汇总账号下短链总数、总点击、加密/限时数量、Top 10 排行和浏览器/系统分布 | 点「统计」，核对数字与排行，点「详情」进原版统计页 |
-| 批量与导出 | 按行粘贴 `URL, 后缀, 描述` 批量创建短链，支持导出全部链接为 CSV 或 JSON | 点「批量与导出」，粘两三行点「批量生成」，再试下载 CSV/JSON |
-| 链接检测 | 服务端并发请求各短链目标地址，返回状态码、耗时和最终跳转地址 | 点「链接检测」，查看每条的状态徽章和响应 ms |
-| UTM / 二维码 | 拼 `utm_source`/`utm_medium`/`utm_campaign` 回填到输入框，下方渲染短链二维码 | 点「UTM / 二维码」，填参数点「填入输入框」，检查二维码列表 |
+| `Analytics` | 汇总账号下短链总数、总点击、加密/限时数量、Top 10 排行和浏览器/系统分布 | 点顶部 `Analytics`，核对数字与排行，点 `Stats` 进原版统计页 |
+| `Bulk & Export` | 按行粘贴 `URL, 后缀, 描述` 批量创建短链，支持导出全部链接为 CSV 或 JSON | 点顶部 `Bulk & Export`，粘两三行点「批量生成」，再试下载 CSV/JSON |
+| `Link Health` | 服务端并发请求各短链目标地址，返回状态码、耗时和最终跳转地址 | 点顶部 `Link Health`，查看每条的状态徽章和响应 ms |
+| `UTM & QR` | 拼 `utm_source`/`utm_medium`/`utm_campaign` 回填到输入框，下方渲染短链二维码 | 点顶部 `UTM & QR`，填参数点「填入输入框」，检查二维码列表 |
 
 ## 总管
 

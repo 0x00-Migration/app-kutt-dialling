@@ -90,7 +90,7 @@ async function openInsightsModal() {
                 <td><a href="${esc(l.shortUrl)}">${esc(l.address)}</a>${l.hasPassword ? ' <span style="font-size:11px;color:#64748b">[密码]</span>' : ""}</td>
                 <td>${esc(l.target)}</td>
                 <td><strong>${l.visit_count}</strong></td>
-                <td><a class="dk-action-btn dk-action-btn-sec" style="padding:3px 8px;font-size:11px;" href="/stats?id=${esc(l.id)}">详情</a></td>
+                <td><a class="button secondary dk-action-btn" style="padding:3px 10px;font-size:11px;" href="/stats?id=${esc(l.id)}">Stats</a></td>
               </tr>
             `).join("");
             const brText = (data.browsers || []).map((b) => `${esc(b.name)}: ${b.value}`).join(" · ") || "暂无数据";
@@ -122,10 +122,10 @@ function openBulkExportModal() {
         body.innerHTML = `
           <p>每行一条，格式：<code>目标网址</code> 或 <code>目标网址, 自定义后缀, 描述</code>（单次最多 50 条）：</p>
           <textarea id="dk-bulk-input" class="dk-textarea" placeholder="https://example.com, demo1, 示例网站&#10;http://acde.local/dopame-test-target?tag=batch, batch1, 本地测试页" aria-label="批量短链输入"></textarea>
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;">
-            <button type="button" id="dk-bulk-submit" class="dk-action-btn">批量生成</button>
-            <a class="dk-action-btn dk-action-btn-sec" href="/api/dopame/export?format=csv&download=1" download="kutt-links.csv">导出 CSV</a>
-            <a class="dk-action-btn dk-action-btn-sec" href="/api/dopame/export?format=json&download=1" download="kutt-links.json">导出 JSON</a>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;">
+            <button type="button" id="dk-bulk-submit" class="primary dk-action-btn">批量生成</button>
+            <a class="button secondary dk-action-btn" href="/api/dopame/export?format=csv&download=1" download="kutt-links.csv">导出 CSV</a>
+            <a class="button secondary dk-action-btn" href="/api/dopame/export?format=json&download=1" download="kutt-links.json">导出 JSON</a>
           </div>
           <div id="dk-bulk-result"></div>
         `;
@@ -202,7 +202,7 @@ async function openUtmQrModal() {
             <input type="text" id="dk-utm-cmp" class="dk-input" placeholder="utm_campaign（如 release）" aria-label="UTM 活动名" />
           </div>
           <div style="display:flex;gap:8px;margin-bottom:14px;">
-            <button type="button" id="dk-utm-fill" class="dk-action-btn">填入输入框</button>
+            <button type="button" id="dk-utm-fill" class="primary dk-action-btn">填入输入框</button>
           </div>
           <h4 style="margin:14px 0 8px;">短链二维码</h4>
           <div id="dk-qr-slot" class="dk-qr-grid"><p>加载中...</p></div>
@@ -293,33 +293,38 @@ function patchLinksAndAria() {
 }
 
 function mountDock() {
-    if (document.getElementById("dopame-kutt-dock")) return;
+    if (document.getElementById("dk-btn-insights")) return;
     const path = window.location.pathname;
     if (path.startsWith("/login") || path.startsWith("/create-admin") || path.startsWith("/signup")) {
         return;
     }
-    const dock = document.createElement("div");
-    dock.id = "dopame-kutt-dock";
-    dock.setAttribute("role", "toolbar");
-    dock.setAttribute("aria-label", "扩展工具栏");
-    dock.innerHTML = `
-      <button type="button" class="dk-btn" id="dk-btn-insights" aria-label="访问统计">统计</button>
-      <button type="button" class="dk-btn" id="dk-btn-bulk" aria-label="批量生成与导出">批量与导出</button>
-      <button type="button" class="dk-btn" id="dk-btn-health" aria-label="链接可用性检测">链接检测</button>
-      <button type="button" class="dk-btn" id="dk-btn-utm" aria-label="UTM 参数与二维码">UTM / 二维码</button>
-      <button type="button" class="dk-btn dk-toggle" id="dk-btn-toggle" aria-label="折叠或展开工具栏">工具</button>
-    `;
-    const header = document.querySelector("header");
-    if (header && header.parentNode) {
-        header.parentNode.insertBefore(dock, header.nextSibling);
-    } else {
-        document.body.prepend(dock);
+    const logoLinks = document.querySelector("header ul.logo-links");
+    if (!logoLinks) return;
+
+    const items = [
+        { id: "dk-btn-insights", text: "Analytics", label: "全站访问统计", handler: openInsightsModal },
+        { id: "dk-btn-bulk", text: "Bulk & Export", label: "批量生成与导出", handler: openBulkExportModal },
+        { id: "dk-btn-health", text: "Link Health", label: "链接可用性检测", handler: openHealthCheckModal },
+        { id: "dk-btn-utm", text: "UTM & QR", label: "UTM 参数与二维码", handler: openUtmQrModal }
+    ];
+
+    for (const item of items) {
+        const li = document.createElement("li");
+        li.className = "dk-nav-item";
+        const a = document.createElement("a");
+        a.href = "#";
+        a.className = "nav";
+        a.id = item.id;
+        a.textContent = item.text;
+        a.title = item.label;
+        a.setAttribute("aria-label", item.label);
+        a.addEventListener("click", (e) => {
+            e.preventDefault();
+            item.handler();
+        });
+        li.appendChild(a);
+        logoLinks.appendChild(li);
     }
-    dock.querySelector("#dk-btn-insights").addEventListener("click", openInsightsModal);
-    dock.querySelector("#dk-btn-bulk").addEventListener("click", openBulkExportModal);
-    dock.querySelector("#dk-btn-health").addEventListener("click", openHealthCheckModal);
-    dock.querySelector("#dk-btn-utm").addEventListener("click", openUtmQrModal);
-    dock.querySelector("#dk-btn-toggle").addEventListener("click", () => dock.classList.toggle("collapsed"));
 }
 
 async function registerAcdeActions() {
