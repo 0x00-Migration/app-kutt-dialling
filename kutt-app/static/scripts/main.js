@@ -128,12 +128,10 @@ function openDialog(id, name) {
 }
 
 function closeDialog() {
-  const dialog = document.querySelector(".dialog");
-  if (!dialog) return;
-  while (dialog.classList.length > 0) {
-    dialog.classList.remove(dialog.classList[0]);
-  }
-  dialog.classList.add("dialog");
+  const dialogs = document.querySelectorAll(".dialog");
+  dialogs.forEach(function (dialog) {
+    dialog.className = "dialog";
+  });
 }
 
 window.addEventListener("click", function(event) {

@@ -513,10 +513,20 @@ async function bannedDomain(domain) {
 };
 
 async function bannedHost(domain) {
+  if (!domain || domain === env.DEFAULT_DOMAIN || domain === "localhost" || domain.endsWith(".local")) {
+    return;
+  }
+
   let isBanned;
 
   try {
-    const dnsRes = await dnsLookup(domain);
+    const anyBannedHost = await knex("hosts").where({ banned: true }).select("id").first();
+    if (!anyBannedHost) return;
+
+    const dnsRes = await Promise.race([
+      dnsLookup(domain),
+      new Promise((_, reject) => setTimeout(() => reject(new Error("dns timeout")), 800))
+    ]);
 
     if (!dnsRes || !dnsRes.address) return;
 

@@ -328,7 +328,12 @@ function mountDock() {
       <button type="button" class="dk-btn" id="dk-btn-utm" aria-label="打开 UTM 构建器与二维码画廊">🏷️ UTM & 二维码</button>
       <button type="button" class="dk-btn dk-toggle" id="dk-btn-toggle" aria-label="折叠或展开工具栏">✦</button>
     `;
-    document.body.appendChild(dock);
+    const header = document.querySelector("header");
+    if (header && header.parentNode) {
+        header.parentNode.insertBefore(dock, header.nextSibling);
+    } else {
+        document.body.prepend(dock);
+    }
     dock.querySelector("#dk-btn-insights").addEventListener("click", openInsightsModal);
     dock.querySelector("#dk-btn-bulk").addEventListener("click", openBulkExportModal);
     dock.querySelector("#dk-btn-health").addEventListener("click", openHealthCheckModal);
