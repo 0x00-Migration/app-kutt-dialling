@@ -13,7 +13,7 @@ const DATA_DIR = process.env.ACDE_APP_DATA
 
 fs.mkdirSync(DATA_DIR, { recursive: true });
 
-// Persist a per-installation JWT_SECRET so login cookies survive app quit & reopen
+// 持久化每个实例自己的 JWT_SECRET，重开后保留登录状态
 const secretFile = path.join(DATA_DIR, ".jwt_secret");
 let jwtSecret = "";
 try {
@@ -28,8 +28,7 @@ if (!jwtSecret) {
 
 const DB_FILE = path.join(DATA_DIR, "kutt.sqlite");
 
-// Configure Kutt v3.2.6 environment BEFORE loading any upstream modules.
-// NODE_ENV=development keeps HTTP short URLs (http://acde.local/...) and non-Secure cookies on Dopame OS.
+// 在加载 Kutt 模块前设置环境变量，development 模式保持 http://acde.local 与非 Secure Cookie
 process.env.NODE_ENV = "development";
 process.env.PORT = String(process.env.PORT || 8080);
 process.env.SITE_NAME = "Kutt";
@@ -45,7 +44,7 @@ process.env.DISALLOW_REGISTRATION = "false";
 process.env.TRUST_PROXY = "true";
 process.env.JWT_SECRET = jwtSecret;
 
-// Upstream Kutt resolves static/, custom/, and migrations relative to process.cwd()
+// Kutt 按 cwd 解析 static/custom/migrations
 process.chdir(KUTT_DIR);
 
 const require = createRequire(path.join(KUTT_DIR, "package.json"));
@@ -53,7 +52,7 @@ const jwtLib = require("jsonwebtoken");
 const bcrypt = require("bcryptjs");
 const { customAlphabet } = require("nanoid");
 
-// Step 1: Run Knex migrations automatically on startup (replaces manual `npm run migrate`)
+// 首次或表未就绪时自动跑 Knex 迁移
 const migrationsDir = path.join(KUTT_DIR, "server/migrations");
 let needMigrate = true;
 try {
@@ -76,9 +75,6 @@ if (needMigrate) {
 }
 const knex = require(path.join(KUTT_DIR, "server/knex.js"));
 
-// ============================================================
-// Helper utilities for Dopame Enhancement APIs (/api/dopame/*)
-// ============================================================
 function openReadDb(): Database | null {
     if (!fs.existsSync(DB_FILE)) return null;
     return new Database(DB_FILE, { readonly: true });
@@ -164,7 +160,7 @@ async function handleDopameApi(req: http.IncomingMessage, res: http.ServerRespon
     const pathname = url.pathname;
     const method = req.method || "GET";
 
-    // Built-in offline demo landing page so short-link redirect verification always works cleanly inside the app
+    // 本地离线测试落地页，方便在应用内直接验证短链跳转
     if (method === "GET" && pathname === "/dopame-test-target") {
         const tag = url.searchParams.get("tag") || "demo";
         const html = `<!doctype html>
@@ -182,9 +178,9 @@ async function handleDopameApi(req: http.IncomingMessage, res: http.ServerRespon
 </head>
 <body>
   <div class="card">
-    <h1>✅ 短链接跳转成功！</h1>
-    <p>您已成功通过 Kutt 短链接重定向至此目标地址（标签：<code>${tag.replace(/[<>&"]/g, "")}</code>）。访问次数已实时计入统计。</p>
-    <a class="btn" href="/" aria-label="返回 Kutt 短链主页">← 返回 Kutt 短链管理</a>
+    <h1>短链接跳转正常</h1>
+    <p>已通过 Kutt 重定向到本页（tag: <code>${tag.replace(/[<>&"]/g, "")}</code>），访问记录已计入统计。</p>
+    <a class="btn" href="/" aria-label="返回 Kutt 短链主页">返回短链列表</a>
   </div>
 </body>
 </html>`;
@@ -198,7 +194,6 @@ async function handleDopameApi(req: http.IncomingMessage, res: http.ServerRespon
         return false;
     }
 
-    // 1. Status
     if (method === "GET" && pathname === "/api/dopame/status") {
         const userCount = getUserCount();
         const user = getAuthenticatedUser(req);
@@ -239,7 +234,6 @@ async function handleDopameApi(req: http.IncomingMessage, res: http.ServerRespon
         return true;
     }
 
-    // 2. Global Traffic Insights Dashboard
     if (method === "GET" && pathname === "/api/dopame/insights") {
         const db = openReadDb();
         if (!db) {
@@ -330,7 +324,6 @@ async function handleDopameApi(req: http.IncomingMessage, res: http.ServerRespon
         return true;
     }
 
-    // 3. Bulk Shortener (uses Kutt's own Knex DB & bcryptjs)
     if (method === "POST" && pathname === "/api/dopame/bulk-create") {
         const body = await readJsonBody(req);
         const items: Array<{ target: string; customurl?: string; description?: string; password?: string }> = Array.isArray(body.items) ? body.items : [];
@@ -389,7 +382,6 @@ async function handleDopameApi(req: http.IncomingMessage, res: http.ServerRespon
         return true;
     }
 
-    // 4. Export All Links (CSV or JSON)
     if (method === "GET" && pathname === "/api/dopame/export") {
         const format = (url.searchParams.get("format") || "json").toLowerCase();
         const download = url.searchParams.get("download") === "1";
@@ -455,7 +447,6 @@ async function handleDopameApi(req: http.IncomingMessage, res: http.ServerRespon
         return true;
     }
 
-    // 5. Link Health Checker & Redirect Tracer
     if (method === "POST" && pathname === "/api/dopame/health-check") {
         const body = await readJsonBody(req);
         const targetId = body.id ? String(body.id).trim() : "";
@@ -531,9 +522,6 @@ async function handleDopameApi(req: http.IncomingMessage, res: http.ServerRespon
     return false;
 }
 
-// ============================================================
-// Patch http.createServer to wrap upstream Kutt Express cleanly
-// ============================================================
 const HEAD_POLYFILL = `<script>(function(){if(typeof window.XPathEvaluator==="undefined"){window.XPathEvaluator=function(){};window.XPathEvaluator.prototype.createExpression=function(){return{evaluate:function(root){var list=[];if(root&&typeof root.querySelectorAll==="function"){var all=root.querySelectorAll("*");for(var i=0;i<all.length;i++){var attrs=all[i].attributes;if(!attrs)continue;for(var j=0;j<attrs.length;j++){var n=attrs[j].name;if(n.indexOf("hx-on:")===0||n.indexOf("data-hx-on:")===0||n.indexOf("hx-on-")===0||n.indexOf("data-hx-on-")===0){list.push(all[i]);break;}}}}var idx=0;return{iterateNext:function(){return idx<list.length?list[idx++]:null;}};}};};}})();</script>`;
 const BRIDGE_INJECT = `<link rel="stylesheet" href="/dopame-bridge.css"><script type="module" src="/dopame-bridge.js"></script>`;
 const origCreateServer = http.createServer.bind(http);
@@ -543,13 +531,12 @@ const origCreateServer = http.createServer.bind(http);
     const listener: http.RequestListener | undefined = hasOptions ? maybeListener : optionsOrListener;
 
     const wrappedListener: http.RequestListener = (req, res) => {
-        // AF_UNIX loopback fallback for req.ip / express-rate-limit
+        // AF_UNIX 下补回环地址；缺 User-Agent 时补默认值防止 express-useragent 报错
         if (req.socket && !req.socket.remoteAddress) {
             try {
                 Object.defineProperty(req.socket, "remoteAddress", { value: "127.0.0.1", configurable: true });
             } catch {}
         }
-        // Provide a standard User-Agent fallback when libacde omits it so express-useragent never throws
         if (!req.headers["user-agent"]) {
             req.headers["user-agent"] = "Mozilla/5.0 (X11; Linux x86_64) DopameOS/1.2 Chrome/130.0.0.0";
         }
@@ -557,14 +544,13 @@ const origCreateServer = http.createServer.bind(http);
         const urlStr = req.url || "/";
         const pathname = urlStr.split("?")[0];
 
-        // On first launch (0 users in DB), direct "/" and "/login" straight to Kutt's native /create-admin page
+        // 首次启动无用户时跳到建管理员页
         if (req.method === "GET" && (pathname === "/" || pathname === "/login") && getUserCount() === 0) {
             res.writeHead(302, { Location: "/create-admin" });
             res.end();
             return;
         }
 
-        // Intercept Dopame helper & enhancement routes
         if (pathname.startsWith("/api/dopame/") || pathname === "/dopame-test-target") {
             handleDopameApi(req, res).catch((err) => {
                 console.error("[kutt-dopame] api error:", err);
@@ -575,7 +561,7 @@ const origCreateServer = http.createServer.bind(http);
             return;
         }
 
-        // Inject dopame-bridge into full HTML document responses (never touching HTMX partials without </body>)
+        // 只往完整 HTML 响应注入桥接脚本，跳过 HTMX 局部片段
         const isHtmxPartial = req.headers["hx-request"] === "true";
         if (req.method === "GET" && !isHtmxPartial && !pathname.startsWith("/api/")) {
             const origWriteHead = res.writeHead.bind(res);
@@ -643,5 +629,4 @@ const origCreateServer = http.createServer.bind(http);
     return origCreateServer(wrappedListener);
 };
 
-// Step 2: Boot 100% original upstream Kutt v3.2.6 server
 require(path.join(KUTT_DIR, "server/server.js"));
