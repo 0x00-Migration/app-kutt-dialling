@@ -1,7 +1,31 @@
 /* 融入 Kutt 原生顶部导航与弹窗视觉风格 */
-header ul.logo-links li.dk-nav-item a.nav {
+header ul.logo-links li.dk-nav-item a.nav,
+header nav ul li.dk-lang-item button.dk-lang-btn {
     cursor: pointer;
     white-space: nowrap;
+}
+
+header nav ul li.dk-lang-item button.dk-lang-btn {
+    appearance: none;
+    border: 1px solid #d7dce4;
+    background: #ffffff;
+    color: rgb(41, 71, 86);
+    border-radius: 6px;
+    padding: 5px 11px;
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.2;
+    height: auto;
+    box-shadow: none;
+    transform: none;
+    font-family: inherit;
+}
+
+header nav ul li.dk-lang-item button.dk-lang-btn:hover {
+    background: #f3f5f8;
+    border-color: #bcc5d2;
+    box-shadow: none;
+    transform: none;
 }
 
 #dk-modal-backdrop {
